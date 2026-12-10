@@ -1,0 +1,47 @@
+# 1. Clonar y compilar
+git clone https://github.com/AbsorbedSun/Sistema_Archivos_Virtual-VFS-_Nodosi.git
+cd Sistema_Archivos_Virtual-VFS-_Nodosi
+make
+
+# 2. Correr las pruebas automáticas (con bash, porque el script no tiene permiso de ejecución)
+bash pruebas.sh
+
+
+
+# 3. Crear el disco de 8 MB (ejemplo del PDF)
+./vfs formatear sistema.vfs 8
+
+# 4. Crear tres archivos de prueba: pequeño, mediano y grande
+head -c 8192   /dev/urandom > peq.bin     # solo directos
+head -c 51200  /dev/urandom > med.bin     # indirecto simple
+head -c 512000 /dev/urandom > gde.bin     # indirecto doble
+
+# 5. Copiar al disco virtual (real -> virtual)
+./vfs copiar rv sistema.vfs ./peq.bin peq.bin
+./vfs copiar rv sistema.vfs ./med.bin med.bin
+./vfs copiar rv sistema.vfs ./gde.bin gde.bin
+
+# 6. Ver el contenido
+./vfs listar sistema.vfs
+
+# 7. Sacarlos de vuelta (virtual -> real) y comparar con sha256
+./vfs copiar vr sistema.vfs gde.bin ./gde_copia.bin
+sha256sum gde.bin gde_copia.bin        # los dos hashes deben ser iguales
+
+# 8. Borrar y confirmar que se liberó todo
+./vfs borrar sistema.vfs gde.bin
+./vfs listar sistema.vfs
+
+
+
+
+
+sudo apt update
+sudo apt install git build-essential
+
+./vfs copiar rv sistema.vfs ./gde.bin gde.bin       # 1. meterlo al disco
+./vfs listar sistema.vfs                            # 2. debe aparecer gde.bin con "Ind. doble"
+./vfs copiar vr sistema.vfs gde.bin ./gde_copia.bin # 3. sacarlo
+sha256sum gde.bin gde_copia.bin                     # 4. los dos hashes deben ser iguales
+./vfs borrar sistema.vfs gde.bin                    # 5. ahora sí, borrarlo
+./vfs listar sistema.vfs                            # 6. debe volver a quedar vacío
